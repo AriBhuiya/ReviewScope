@@ -1,0 +1,43 @@
+name: jobqueue
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["jobqueue/**", ".github/workflows/jobqueue.yaml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["jobqueue/**", ".github/workflows/jobqueue.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Test
+        working-directory: jobqueue
+        run: |
+          pip install -r requirements.txt pytest
+          python -m pytest
+
+      - uses: docker/login-action@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./jobqueue
+          push: ${{ github.ref == 'refs/heads/main' }}
+          tags: ghcr.io/aribhuiya/reviewscope-jobqueue:${{ github.sha }}

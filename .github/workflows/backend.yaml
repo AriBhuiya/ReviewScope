@@ -1,0 +1,33 @@
+name: backend
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["backend/**", ".github/workflows/backend.yaml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["backend/**", ".github/workflows/backend.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+    build:
+        runs-on: ubuntu-24.04-arm
+        steps:
+        - uses: actions/checkout@v7
+
+        - uses: docker/login-action@v4
+          if: github.ref == 'refs/heads/main'
+          with:
+            registry: ghcr.io
+            username: ${{ github.actor }}
+            password: ${{ secrets.GITHUB_TOKEN }}
+        
+        - uses: docker/build-push-action@v7
+          with:
+            context: ./backend
+            push: ${{ github.ref == 'refs/heads/main' }}
+            tags: ghcr.io/aribhuiya/reviewscope-backend:${{ github.sha }}
